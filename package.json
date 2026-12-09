@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/media",
-  "version": "0.0.1-beta.24",
+  "version": "0.0.1-beta.25",
   "description": "Realtime media primitives for AbsoluteJS",
   "repository": {
     "type": "git",
@@ -18,7 +18,7 @@
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "license": "BSL-1.1",
+  "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "scripts": {
     "build": "rm -rf dist && bun build ./src/index.ts ./src/manifest.ts --root ./src --outdir dist --target bun --external @absolutejs/manifest --external '@absolutejs/manifest/*' --external @sinclair/typebox --external '@sinclair/typebox/*' && tsc --emitDeclarationOnly --project tsconfig.json && absolute-manifest emit",
