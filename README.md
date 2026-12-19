@@ -30,6 +30,40 @@ Use transports and processor graphs to move and transform frames, then build cal
 
 See `MEDIA_PLAN.md` for the media runtime roadmap. Voice-specific product needs live in `../voice/VOICE_PLAN.md`.
 
+## Health checks
+
+`@absolutejs/media/health` gives a status page its checks, for [`@absolutejs/health`](https://github.com/absolutejs/health):
+
+```ts
+import { createHealthChecker } from '@absolutejs/health';
+import { createMediaHealthChecks } from '@absolutejs/media/health';
+
+const checker = createHealthChecker({
+	checks: createMediaHealthChecks({ group: 'Calls' })
+});
+```
+
+| Check | Audience | Warns | Fails |
+| --- | --- | --- | --- |
+| `media_transport` | public | a call couldn't connect, send, receive or close | 3 calls in a row, or half of them |
+| `media_processing` | public | a processing step broke and silenced a call | 3 calls in a row, or half of them |
+| `media_dropped_audio` | team | 1% of audio dropped, because processing can't keep up | 10% |
+| `media_noise_suppression` | team | it failed, or hasn't answered for 30 seconds | 3 in a row, or at once when ffmpeg isn't installed |
+| `media_quality` | public | at least 3 of 5 or more calls reported bad audio | half of them did |
+| `media_reports` | team | a quality report couldn't be saved | 3 in a row |
+
+Transports, processor graphs, the noise suppressors and `writeMediaArtifact` record as they run, once per call. `media_quality` needs one line, where you build a quality, transport, telephony or WebRTC report of a real call:
+
+```ts
+import { recordMediaReport } from '@absolutejs/media/health';
+
+recordMediaReport(buildMediaQualityReport({ frames }));
+```
+
+Quiet is never broken. A caller hanging up and audio in an unsupported format never count. Messages never hold call names, audio or error text.
+
+Options: `windowMs` (5 min), `failAfter` (3), `stuckAfterMs` (30 s), `droppedShare` (`{ warn: 0.01, fail: 0.1 }`), `graceMs` (2 min after start, while a failing check passes with `observed.wouldBe`), `exclude` and `describe`. The log is per process: each instance reports what it saw itself.
+
 ## What's new
 
 ### 0.0.1-beta.16

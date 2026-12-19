@@ -5,6 +5,42 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "`@absolutejs/media/health`: described health checks for `@absolutejs/health`. `createMediaHealthChecks()` covers call connections, audio processing, dropped audio, noise suppression and saved reports with nothing to wire, and call quality from the reports you pass to `recordMediaReport`.",
+					"symbols": [
+						"createMediaHealthChecks",
+						"recordMediaReport",
+						"clearMediaHealthLog"
+					]
+				},
+				{
+					"kind": "fixed",
+					"summary": "`maxBufferedFrames` counts frames still being handled. It counted every frame a call had received, so any call longer than the limit reported backpressure on each frame, and the check got slower as the call went on.",
+					"symbols": [
+						"createMediaTransport"
+					]
+				},
+				{
+					"kind": "fixed",
+					"summary": "When ffmpeg quits early, noise suppression reports ffmpeg's own reason instead of a broken pipe.",
+					"symbols": [
+						"createFFmpegNoiseSuppressor"
+					]
+				},
+				{
+					"kind": "fixed",
+					"summary": "A transport whose `onClose` throws ends as `failed` with an error event. It stayed `closing` for good.",
+					"symbols": [
+						"createMediaTransport"
+					]
+				}
+			],
+			"date": "2026-12-19",
+			"version": "0.0.1-beta.27"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Builds its manifest with typebox 1.x, which @absolutejs/manifest 0.10 requires; with @sinclair/typebox, tools were refused when called",
 					"symbols": [

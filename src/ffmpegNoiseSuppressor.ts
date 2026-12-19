@@ -1,8 +1,10 @@
 import type {
   NoiseSuppressor,
+  NoiseSuppressorInput,
   NoiseSuppressorOutput,
 } from "./noiseSuppression";
 import type { AudioFormat } from "./types";
+import { watchMedia } from "./healthLog";
 
 export type FFmpegProcessHandle = {
   exited: Promise<number>;
@@ -129,23 +131,37 @@ export const createFFmpegNoiseSuppressor = (
         String(format.channels),
         "pipe:1",
       ];
-      const proc = spawn({ args, bin: binary });
-      const stdoutPromise = readAll(proc.stdout);
-      const stderrPromise = readAll(proc.stderr);
-      await proc.stdin.write(toUint8Array(pcm));
-      proc.stdin.end();
-      const exitCode = await proc.exited;
-      const stdout = await stdoutPromise;
-      if (exitCode !== 0) {
-        const stderr = await stderrPromise;
-        const message = new TextDecoder().decode(stderr).trim();
-        throw new Error(
-          `FFmpeg noise suppression failed (exit ${exitCode}): ${
-            message.slice(0, 240) || "no stderr output"
-          }`,
-        );
-      }
-      return { bytes: stdout, format };
+      return watchMedia("noise-suppression", `ffmpeg:${mode.kind}`, () =>
+        runFFmpeg({ args, format, pcm }),
+      );
     },
   };
+
+  async function runFFmpeg({
+    args,
+    format,
+    pcm,
+  }: NoiseSuppressorInput & { args: string[] }) {
+    const proc = spawn({ args, bin: binary });
+    const stdoutPromise = readAll(proc.stdout);
+    const stderrPromise = readAll(proc.stderr);
+    try {
+      await proc.stdin.write(toUint8Array(pcm));
+      await proc.stdin.end();
+    } catch {
+      // It quit before reading everything. Its exit code says why.
+    }
+    const exitCode = await proc.exited;
+    const stdout = await stdoutPromise;
+    if (exitCode !== 0) {
+      const stderr = await stderrPromise;
+      const message = new TextDecoder().decode(stderr).trim();
+      throw new Error(
+        `FFmpeg noise suppression failed (exit ${exitCode}): ${
+          message.slice(0, 240) || "no stderr output"
+        }`,
+      );
+    }
+    return { bytes: stdout, format };
+  }
 };

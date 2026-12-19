@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/media",
-  "version": "0.0.1-beta.26",
+  "version": "0.0.1-beta.27",
   "description": "Realtime media primitives for AbsoluteJS",
   "repository": {
     "type": "git",
@@ -21,7 +21,7 @@
   "license": "BUSL-1.1",
   "author": "Alex Kahn",
   "scripts": {
-    "build": "rm -rf dist && bun build ./src/index.ts ./src/manifest.ts --root ./src --outdir dist --target bun --external @absolutejs/manifest --external '@absolutejs/manifest/*' --external typebox --external 'typebox/*' && tsc --emitDeclarationOnly --project tsconfig.json && absolute-manifest emit",
+    "build": "rm -rf dist && bun build ./src/index.ts ./src/manifest.ts ./src/health.ts --root ./src --outdir dist --target bun --external @absolutejs/manifest --external '@absolutejs/manifest/*' --external typebox --external 'typebox/*' && tsc --emitDeclarationOnly --project tsconfig.json && absolute-manifest emit",
     "config": "absolute config",
     "format": "prettier --write \"./**/*.{js,jsx,ts,tsx,json,md}\"",
     "release": "bun run check:package && npm publish --access public --tag beta",
@@ -36,6 +36,11 @@
       "import": "./dist/index.js",
       "types": "./dist/index.d.ts"
     },
+    "./health": {
+      "types": "./dist/health.d.ts",
+      "import": "./dist/health.js",
+      "default": "./dist/health.js"
+    },
     "./manifest": {
       "types": "./dist/manifest.d.ts",
       "import": "./dist/manifest.js",
@@ -46,6 +51,7 @@
   "devDependencies": {
     "@absolutejs/absolute": "0.20.0-beta.492",
     "@absolutejs/changelog": "^0.9.1",
+    "@absolutejs/health": "0.6.0",
     "@types/bun": "1.3.14",
     "prettier": "3.9.6",
     "typescript": "5.9.3"
@@ -53,6 +59,14 @@
   "dependencies": {
     "@absolutejs/manifest": "^0.10.0",
     "typebox": "^1.4.8"
+  },
+  "peerDependencies": {
+    "@absolutejs/health": ">=0.6.0 <0.7.0"
+  },
+  "peerDependenciesMeta": {
+    "@absolutejs/health": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public"
