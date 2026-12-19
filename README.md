@@ -60,7 +60,7 @@ import { recordMediaReport } from '@absolutejs/media/health';
 recordMediaReport(buildMediaQualityReport({ frames }));
 ```
 
-Quiet is never broken. A caller hanging up and audio in an unsupported format never count. Messages never hold call names, audio or error text.
+Single failures warn only while they are at least 1% of what ran. Quiet is never broken. A caller hanging up and audio in an unsupported format never count. Messages never hold call names, audio or error text.
 
 Options: `windowMs` (5 min), `failAfter` (3), `stuckAfterMs` (30 s), `droppedShare` (`{ warn: 0.01, fail: 0.1 }`), `graceMs` (2 min after start, while a failing check passes with `observed.wouldBe`), `exclude` and `describe`. The log is per process: each instance reports what it saw itself.
 

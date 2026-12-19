@@ -9,7 +9,12 @@ import {
   type MediaHealthCheckName,
   type MediaHealthOptions,
 } from "../src/health";
-import { mediaFailureKind, recordMediaFrame } from "../src/healthLog";
+import {
+  mediaFailureKind,
+  recordMediaFailure,
+  recordMediaFrame,
+  recordMediaSuccess,
+} from "../src/healthLog";
 import {
   createFFmpegNoiseSuppressor,
   createKrispNoiseSuppressor,
@@ -344,4 +349,18 @@ describe("quality and saved reports", () => {
       "timeout",
     );
   });
+});
+
+test("a busy app is judged by its share of failures, not by a few", async () => {
+  const work = (ok: boolean) =>
+    ok
+      ? recordMediaSuccess("artifacts", "write")
+      : recordMediaFailure("artifacts", "write", new Error("x"));
+  const status = async () => (await run("media_reports")).status;
+  for (let index = 0; index < 4_000; index += 1) work(index % 400 !== 0);
+  expect(await status()).toBe("pass");
+  for (let index = 0; index < 1_000; index += 1) work(index % 5 !== 0);
+  expect(await status()).toBe("warn");
+  for (let index = 0; index < 20_000; index += 1) work(index % 3 === 0);
+  expect(await status()).toBe("fail");
 });
