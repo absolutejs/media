@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "The health checks judge a busy app by its real share of failures. Successes were thinned out before they were counted, so an app where a few in a hundred failed could show as failing. Under 1% now passes.",
+					"symbols": [
+						"createMediaHealthChecks"
+					]
+				}
+			],
+			"date": "2026-12-19",
+			"version": "0.0.1-beta.28"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "`@absolutejs/media/health`: described health checks for `@absolutejs/health`. `createMediaHealthChecks()` covers call connections, audio processing, dropped audio, noise suppression and saved reports with nothing to wire, and call quality from the reports you pass to `recordMediaReport`.",
 					"symbols": [

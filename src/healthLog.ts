@@ -23,7 +23,11 @@ export type MediaHealthEvent = {
 
 type FrameCounts = { dropped: number; taken: number };
 
+type Outcomes = { failed: number; ok: number };
+
 type MediaHealthLog = {
+  /** Every outcome by minute: events are spaced and capped, shares are not. */
+  counts: Map<string, Map<number, Outcomes>>;
   /** Frames graphs were given and dropped, by minute. */
   frames: Map<number, FrameCounts>;
   lastSuccess: Map<string, number>;
@@ -40,12 +44,14 @@ const STATE = Symbol.for("@absolutejs/media/health-log");
 const isLog = (value: unknown): value is MediaHealthLog =>
   value instanceof Object &&
   Reflect.get(value, "series") instanceof Map &&
+  Reflect.get(value, "counts") instanceof Map &&
   Reflect.get(value, "frames") instanceof Map;
 
 const sharedLog = () => {
   const existing: unknown = Reflect.get(globalThis, STATE);
   if (isLog(existing)) return existing;
   const fresh: MediaHealthLog = {
+    counts: new Map(),
     frames: new Map(),
     lastSuccess: new Map(),
     series: new Map(),
@@ -57,6 +63,20 @@ const sharedLog = () => {
 };
 
 const log = sharedLog();
+
+const count = (name: string, ok: boolean, when: number) => {
+  const minutes = log.counts.get(name) ?? new Map<number, Outcomes>();
+  log.counts.set(name, minutes);
+  const minute = Math.floor(when / MINUTE) * MINUTE;
+  let counts = minutes.get(minute);
+  if (!counts) {
+    counts = { failed: 0, ok: 0 };
+    minutes.set(minute, counts);
+    for (const at of minutes.keys())
+      if (at < when - RETENTION_MS) minutes.delete(at);
+  }
+  counts[ok ? "ok" : "failed"] += 1;
+};
 
 const append = (series: MediaHealthSeries, event: MediaHealthEvent) => {
   const events = log.series.get(series) ?? [];
@@ -73,6 +93,7 @@ export const recordMediaSuccess = (
   when = Date.now(),
 ) => {
   const name = `${series}:${key}`;
+  count(name, true, when);
   const last = log.lastSuccess.get(name);
   if (last !== undefined && when - last < SUCCESS_SPACING_MS) return;
   log.lastSuccess.set(name, when);
@@ -110,6 +131,7 @@ export const recordMediaFailure = (
 ) => {
   const kind = mediaFailureKind(error);
   if (kind === null) return;
+  count(`${series}:${key}`, false, when);
   log.lastSuccess.delete(`${series}:${key}`);
   append(series, { at: when, key, kind, ok: false });
 };
@@ -150,7 +172,9 @@ export const mediaCallRecorder = (series: MediaHealthSeries) => {
     worked: (key: string) => {
       if (worked.has(key)) return;
       worked.add(key);
-      append(series, { at: Date.now(), key, kind: "success", ok: true });
+      const at = Date.now();
+      count(`${series}:${key}`, true, at);
+      append(series, { at, key, kind: "success", ok: true });
     },
   };
 };
@@ -198,6 +222,21 @@ export const mediaWaitingSince = (series: MediaHealthSeries) =>
     .filter((call) => call.series === series)
     .map((call) => call.startedAt);
 
+export const mediaCounts = (
+  series: MediaHealthSeries,
+  key: string,
+  since: number,
+) => {
+  const total: Outcomes = { failed: 0, ok: 0 };
+  for (const [minute, counts] of log.counts.get(`${series}:${key}`) ?? []) {
+    if (minute + MINUTE <= since) continue;
+    total.failed += counts.failed;
+    total.ok += counts.ok;
+  }
+
+  return total;
+};
+
 export const mediaHealthEvents = (series: MediaHealthSeries) => {
   const oldest = Date.now() - RETENTION_MS;
 
@@ -206,6 +245,7 @@ export const mediaHealthEvents = (series: MediaHealthSeries) => {
 
 /** Forget everything recorded, for tests. */
 export const clearMediaHealthLog = () => {
+  log.counts.clear();
   log.frames.clear();
   log.lastSuccess.clear();
   log.series.clear();
