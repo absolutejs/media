@@ -1,3 +1,4 @@
+import { mediaCallRecorder, recordMediaFrame, watchMedia } from "./healthLog";
 import type { AudioFormat } from "./types";
 
 export {
@@ -1237,6 +1238,8 @@ export const createMediaTransport = (
   let state: MediaTransportState = "idle";
   const events: MediaTransportEvent[] = [];
   const frameHandlers = new Set<(frame: MediaFrame) => Promise<void> | void>();
+  const health = mediaCallRecorder("transport");
+  let bufferedFrames = 0;
 
   const record = (event: Omit<MediaTransportEvent, "at" | "state">) => {
     events.push({ ...event, at: Date.now(), state });
@@ -1245,21 +1248,34 @@ export const createMediaTransport = (
   return {
     close: async () => {
       state = "closing";
-      await options.onClose?.();
-      state = "closed";
-      record({ kind: "close" });
-    },
-    connect: async () => {
       try {
-        await options.onConnect?.();
-        state = "open";
-        record({ kind: "connect" });
+        await options.onClose?.();
       } catch (error) {
         state = "failed";
         record({
           error: error instanceof Error ? error.message : String(error),
           kind: "error",
         });
+        health.failed("close", error);
+        throw error;
+      }
+      state = "closed";
+      record({ kind: "close" });
+      health.worked("close");
+    },
+    connect: async () => {
+      try {
+        await options.onConnect?.();
+        state = "open";
+        record({ kind: "connect" });
+        health.worked("connect");
+      } catch (error) {
+        state = "failed";
+        record({
+          error: error instanceof Error ? error.message : String(error),
+          kind: "error",
+        });
+        health.failed("connect", error);
         throw error;
       }
     },
@@ -1273,19 +1289,24 @@ export const createMediaTransport = (
     outputFormat: options.outputFormat,
     receive: async (frame) => {
       record({ frameId: frame.id, kind: "frame-in" });
+      // Frames whose handlers haven't finished, not every frame so far.
+      bufferedFrames += 1;
       if (
         options.maxBufferedFrames !== undefined &&
-        events.filter((event) => event.kind === "frame-in").length >
-          options.maxBufferedFrames
+        bufferedFrames > options.maxBufferedFrames
       ) {
-        record({
-          bufferedFrames: events.filter((event) => event.kind === "frame-in")
-            .length,
-          kind: "backpressure",
-        });
+        record({ bufferedFrames, kind: "backpressure" });
       }
-      for (const handler of frameHandlers) {
-        await handler(frame);
+      try {
+        for (const handler of frameHandlers) {
+          await handler(frame);
+        }
+        health.worked("receive");
+      } catch (error) {
+        health.failed("receive", error);
+        throw error;
+      } finally {
+        bufferedFrames -= 1;
       }
     },
     report: () =>
@@ -1298,6 +1319,7 @@ export const createMediaTransport = (
       try {
         await options.onSend?.(frame);
         record({ frameId: frame.id, kind: "frame-out" });
+        health.worked("send");
       } catch (error) {
         state = "failed";
         record({
@@ -1305,6 +1327,7 @@ export const createMediaTransport = (
           frameId: frame.id,
           kind: "error",
         });
+        health.failed("send", error);
         throw error;
       }
     },
@@ -2042,6 +2065,7 @@ export const createMediaProcessorGraph = (
     resolve: (frames: readonly MediaFrame[]) => void;
     reject: (error: unknown) => void;
   }> = [];
+  const health = mediaCallRecorder("processing");
   let hasStarted = false;
   let inFlightFrames = 0;
   let state: MediaProcessorGraphState = "idle";
@@ -2084,6 +2108,8 @@ export const createMediaProcessorGraph = (
       queued: queuedTasks.length,
     };
     backpressureEvents.push(event);
+    if (kind === "start") recordMediaFrame(false);
+    if (kind === "drop" || kind === "reject") recordMediaFrame(true);
     pushLifecycleEvent({
       dropped: kind === "drop" ? 1 : 0,
       error:
@@ -2153,6 +2179,7 @@ export const createMediaProcessorGraph = (
             inputs: 1,
             node: node.name,
           });
+          health.failed("graph", error);
           throw error;
         }
         events.push({
@@ -2208,6 +2235,7 @@ export const createMediaProcessorGraph = (
     if (state === "running") {
       state = "idle";
     }
+    health.worked("graph");
     return frames;
   };
 
@@ -2313,6 +2341,7 @@ export const createMediaProcessorGraph = (
             error: error instanceof Error ? error.message : String(error),
             node: node.name,
           });
+          health.failed("graph", error);
           throw error;
         }
       }
@@ -3585,13 +3614,15 @@ export const writeMediaArtifact = async <TSummary, TJson>(
 ): Promise<MediaArtifactWriteResult<TSummary>> => {
   const { mkdir, writeFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  await mkdir(input.dir, { recursive: true });
   const jsonPath = join(input.dir, `${input.slug}.json`);
   const markdownPath = join(input.dir, `${input.slug}.md`);
-  await Promise.all([
-    writeFile(jsonPath, input.json, "utf8"),
-    writeFile(markdownPath, input.markdown, "utf8"),
-  ]);
+  await watchMedia("artifacts", "write", async () => {
+    await mkdir(input.dir, { recursive: true });
+    await Promise.all([
+      writeFile(jsonPath, input.json, "utf8"),
+      writeFile(markdownPath, input.markdown, "utf8"),
+    ]);
+  });
   return {
     jsonPath,
     markdownPath,

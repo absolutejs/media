@@ -1,4 +1,5 @@
 import type { AudioFormat } from "./types";
+import { watchMedia } from "./healthLog";
 import type {
   NoiseSuppressor,
   NoiseSuppressorInput,
@@ -68,6 +69,7 @@ export const createFrameProcessorNoiseSuppressor = (
       `frameProcessor.frameSize must be a positive integer (got ${frameSize})`,
     );
   }
+  const kind = options.kind ?? "frame-processor";
   const bufferPartial = options.bufferPartialFrames !== false;
   let carry = new Int16Array(0);
 
@@ -115,8 +117,9 @@ export const createFrameProcessorNoiseSuppressor = (
       carry = new Int16Array(0);
       await Promise.resolve(processor.close?.());
     },
-    kind: options.kind ?? "frame-processor",
-    process,
+    kind,
+    process: (input) =>
+      watchMedia("noise-suppression", kind, () => process(input)),
   };
 };
 
