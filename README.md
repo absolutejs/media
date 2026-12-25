@@ -13,16 +13,16 @@ bun add @absolutejs/media
 ## Media frames
 
 ```ts
-import { createMediaFrame } from '@absolutejs/media';
+import { createMediaFrame } from "@absolutejs/media";
 
 const pcmBytes = new Uint8Array(320);
 const frame = createMediaFrame({
-	at: Date.now(),
-	audio: pcmBytes,
-	durationMs: 20,
-	id: 'frame-1',
-	kind: 'input-audio',
-	source: 'browser'
+  at: Date.now(),
+  audio: pcmBytes,
+  durationMs: 20,
+  id: "frame-1",
+  kind: "input-audio",
+  source: "browser",
 });
 ```
 
@@ -35,27 +35,27 @@ See `MEDIA_PLAN.md` for the media runtime roadmap. Voice-specific product needs 
 `@absolutejs/media/health` gives a status page its checks, for [`@absolutejs/health`](https://github.com/absolutejs/health):
 
 ```ts
-import { createHealthChecker } from '@absolutejs/health';
-import { createMediaHealthChecks } from '@absolutejs/media/health';
+import { createHealthChecker } from "@absolutejs/health";
+import { createMediaHealthChecks } from "@absolutejs/media/health";
 
 const checker = createHealthChecker({
-	checks: createMediaHealthChecks({ group: 'Calls' })
+  checks: createMediaHealthChecks({ group: "Calls" }),
 });
 ```
 
-| Check | Audience | Warns | Fails |
-| --- | --- | --- | --- |
-| `media_transport` | public | a call couldn't connect, send, receive or close | 3 calls in a row, or half of them |
-| `media_processing` | public | a processing step broke and silenced a call | 3 calls in a row, or half of them |
-| `media_dropped_audio` | team | 1% of audio dropped, because processing can't keep up | 10% |
-| `media_noise_suppression` | team | it failed, or hasn't answered for 30 seconds | 3 in a row, or at once when ffmpeg isn't installed |
-| `media_quality` | public | at least 3 of 5 or more calls reported bad audio | half of them did |
-| `media_reports` | team | a quality report couldn't be saved | 3 in a row |
+| Check                     | Audience | Warns                                                 | Fails                                              |
+| ------------------------- | -------- | ----------------------------------------------------- | -------------------------------------------------- |
+| `media_transport`         | public   | a call couldn't connect, send, receive or close       | 3 calls in a row, or half of them                  |
+| `media_processing`        | public   | a processing step broke and silenced a call           | 3 calls in a row, or half of them                  |
+| `media_dropped_audio`     | team     | 1% of audio dropped, because processing can't keep up | 10%                                                |
+| `media_noise_suppression` | team     | it failed, or hasn't answered for 30 seconds          | 3 in a row, or at once when ffmpeg isn't installed |
+| `media_quality`           | public   | at least 3 of 5 or more calls reported bad audio      | half of them did                                   |
+| `media_reports`           | team     | a quality report couldn't be saved                    | 3 in a row                                         |
 
 Transports, processor graphs, the noise suppressors and `writeMediaArtifact` record as they run, once per call. `media_quality` needs one line, where you build a quality, transport, telephony or WebRTC report of a real call:
 
 ```ts
-import { recordMediaReport } from '@absolutejs/media/health';
+import { recordMediaReport } from "@absolutejs/media/health";
 
 recordMediaReport(buildMediaQualityReport({ frames }));
 ```
@@ -81,3 +81,9 @@ Compact artifact helpers for product packages that want to inspect media health 
 - Redaction: `redactMediaReport(report, { mode, metadataAllow, metadataDeny, truncateArraysAt })` strips or masks noisy metadata before persisting.
 
 Consumed by `@absolutejs/voice@0.0.22-beta.464+` to shrink the voice proof-pack `mediaPipelineCalibrationAssertion` summary from ~35 KB to ~1.7 KB and to link readable per-report artifacts (`media-quality.{json,md}`, `media-transport.{json,md}`, `media-processor-graph.{json,md}`) instead of inlining raw realtime-channel internals.
+
+## Migrating to 0.0.1-beta.30
+
+Use complete little-endian signed 16-bit PCM frames with one or two channels. Supply finite positive-width intervals inside the recording. The end is exclusive and rounds up to cover partial frames. Validate transcript completeness independently before exporting audio.
+
+Each FFmpeg suppressor runs one job at a time. Use trusted binaries and model paths. Inputs are capped at 16 MiB, output must match the input length, and diagnostics are limited to 64 KiB and withheld from errors. Set maxBytes to lower the limit and timeoutMs to change the 15 second deadline up to 60 seconds. Pass signal to process for cancellation or close the instance to stop it permanently. A custom spawn must return a kill method and confirm exit through exited. Supervise the host process and enforce OS resource limits separately.

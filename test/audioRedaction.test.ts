@@ -92,13 +92,12 @@ describe("applyAudioRedaction", () => {
     ).toThrow();
   });
 
-  test("ignores zero-or-negative duration ranges", () => {
+  test("rejects zero-or-negative duration ranges", () => {
     const pcm = buildSine(200);
-    const redacted = applyAudioRedaction(pcm, PCM_FORMAT, [
-      { endMs: 50, startMs: 50 },
-      { endMs: 30, startMs: 100 },
-    ]);
-    expect(pcmRms(redacted, 0, 3_200)).toBeGreaterThan(0.5);
+    for (const endMs of [NaN, Infinity, 0, -1, 201])
+      expect(() =>
+        applyAudioRedaction(pcm, PCM_FORMAT, [{ startMs: 0, endMs }]),
+      ).toThrow();
   });
 });
 
@@ -125,12 +124,29 @@ describe("mergeAudioRedactionRanges", () => {
     expect(merged[0]!.label).toBe("cc");
   });
 
-  test("drops zero-or-negative duration ranges", () => {
-    expect(
+  test("rejects zero-or-negative duration ranges", () => {
+    expect(() =>
       mergeAudioRedactionRanges([
         { endMs: 100, startMs: 100 },
         { endMs: 50, startMs: 200 },
       ]),
-    ).toEqual([]);
+    ).toThrow();
   });
+});
+test("every intersecting stereo frame is silenced without modifying input", () => {
+  const pcm = new Int16Array(64).fill(5);
+  const bytes = applyAudioRedaction(
+    pcm,
+    { ...PCM_FORMAT, channels: 2, sampleRateHz: 16000 },
+    [
+      { startMs: 0, endMs: 0.05 },
+      { startMs: 1, endMs: 1.01 },
+    ],
+  );
+  expect([...new Int16Array(bytes.buffer)]).toEqual(
+    [...pcm].map((v, i) => ([0, 1, 32, 33].includes(i) ? 0 : v)),
+  );
+  expect(() =>
+    applyAudioRedaction(pcm.subarray(1), { ...PCM_FORMAT, channels: 2 }, []),
+  ).toThrow();
 });

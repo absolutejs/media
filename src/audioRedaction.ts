@@ -39,9 +39,29 @@ const toInt16Array = (
   return new Int16Array(buffer);
 };
 
-const msToFrameIndex = (ms: number, format: AudioFormat) =>
-  Math.max(0, Math.floor((ms / 1_000) * format.sampleRateHz));
-
+export function checkAudio(format: AudioFormat, size: number) {
+  if (
+    format.container !== "raw" ||
+    format.encoding !== "pcm_s16le" ||
+    ![1, 2].includes(format.channels) ||
+    !Number.isSafeInteger(format.sampleRateHz) ||
+    format.sampleRateHz < 1 ||
+    format.sampleRateHz > 384000 ||
+    size <= 0 ||
+    size % (2 * format.channels)
+  )
+    throw Error("Invalid PCM frames");
+}
+function validate(range: AudioRedactionRange) {
+  if (
+    !Number.isFinite(range.startMs) ||
+    !Number.isFinite(range.endMs) ||
+    range.startMs < 0 ||
+    range.endMs > Number.MAX_SAFE_INTEGER ||
+    range.startMs >= range.endMs
+  )
+    throw Error("Invalid redaction interval");
+}
 const fillSilence = (
   samples: Int16Array,
   startFrame: number,
@@ -96,12 +116,30 @@ export const applyAudioRedaction = (
       `applyAudioRedaction requires raw pcm_s16le input (got container=${format.container}, encoding=${format.encoding})`,
     );
   }
+  checkAudio(format, pcm.byteLength);
   const samples = toInt16Array(pcm, format.channels);
   const fill: AudioRedactionFill = options.fill ?? { kind: "silence" };
-  for (const range of ranges) {
-    if (range.endMs <= range.startMs) continue;
-    const startFrame = msToFrameIndex(range.startMs, format);
-    const endFrame = msToFrameIndex(range.endMs, format);
+  if (fill.kind === "tone") {
+    const db = fill.amplitudeDb ?? DEFAULT_TONE_AMPLITUDE_DB,
+      hz = fill.frequencyHz ?? DEFAULT_TONE_FREQ_HZ;
+    if (
+      !Number.isFinite(db) ||
+      db > 0 ||
+      db < -120 ||
+      !Number.isFinite(hz) ||
+      hz <= 0 ||
+      hz >= format.sampleRateHz / 2
+    )
+      throw Error("Invalid tone");
+  } else if (fill.kind !== "silence") throw Error("Invalid redaction fill");
+  for (const range of mergeAudioRedactionRanges(ranges)) {
+    const startFrame = Math.floor((range.startMs * format.sampleRateHz) / 1000);
+    const endFrame = Math.ceil((range.endMs * format.sampleRateHz) / 1000);
+    if (
+      startFrame * format.channels >= samples.length ||
+      endFrame * format.channels > samples.length
+    )
+      throw Error("Redaction outside recording");
     if (fill.kind === "tone") {
       fillTone(samples, startFrame, endFrame, format, fill);
     } else {
@@ -114,9 +152,12 @@ export const applyAudioRedaction = (
 export const mergeAudioRedactionRanges = (
   ranges: ReadonlyArray<AudioRedactionRange>,
 ): AudioRedactionRange[] => {
-  const sorted = [...ranges]
-    .filter((range) => range.endMs > range.startMs)
-    .sort((left, right) => left.startMs - right.startMs);
+  if (!Array.isArray(ranges) || ranges.length > 100000)
+    throw Error("Invalid ranges");
+  for (const range of ranges) validate(range);
+  const sorted = [...ranges].sort(
+    (left, right) => left.startMs - right.startMs,
+  );
   const merged: AudioRedactionRange[] = [];
   for (const range of sorted) {
     const last = merged.at(-1);
