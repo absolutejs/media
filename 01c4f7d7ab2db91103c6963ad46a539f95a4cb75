@@ -1,0 +1,4 @@
+{
+  "statement": "npm beta @absolutejs/media@0.0.1-beta.30 commit 01c4f7d7ab2db91103c6963ad46a539f95a4cb75 tree 8ffa4acc138840c3baa4c8292192da4586b9d761 signed build b65c56f62cc14031665f941cb7ae65f6800b8c5b\nnpm integrity sha512-EbE4u1+cTEtO7sD4sjjAdNFyiNf86PQek8juzf2PBj+JWUulgbSn7Y/w93RP4XMJbodj6kaZazpbPYliKXf8Pw==\n9d9ea2d36e77e683a83b13698baf602cfce7bcaade5592b0a6b86a621f2a4487  media.tgz\n91994c7a6eb2ebc1fb2e544b01030bfc70ec64fd0d8bb70799d1ed393fb23f80  proof.json\nf1cead2be60442675cebba3a21ee003454bd9f2dc1dc3da40e558f93df985216  checks.log\n6bfac31fbcce7185e6add24065cfcaaa538c4c226ce350c87cf3af5ab291f8ec  public.pem\nmedia.tgz 8NY2uHoLNixSE/Z89QomasjRyD4Sdqrs/o5q/4KQ4M4obB8Tiq0axAkE1d74BOLQ/jcyc+LbrbGbr2SZ/vedBg==\n",
+  "signature": "GBhYRfgxDMTGfbw/skhAle3MafRYLp0/uqJVCBqWvA+AUlVoog7KUq5V7U+oQpHI45o7gnkO+H4L5KpuTA4OCQ=="
+}
