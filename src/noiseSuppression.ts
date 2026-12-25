@@ -1,6 +1,7 @@
 import type { AudioFormat } from "./types";
 
 export type NoiseSuppressorInput = {
+  signal?: AbortSignal;
   format: AudioFormat;
   pcm: ArrayBuffer | ArrayBufferView;
 };

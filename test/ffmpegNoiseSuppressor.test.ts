@@ -39,6 +39,7 @@ const makeFakeSpawn = (
   const spawn: FFmpegSpawnFn = ({ args, bin }) => {
     calls.push({ args, bin });
     return {
+      kill: () => {},
       exited: Promise.resolve(options.exitCode ?? 0),
       stderr: streamOf(options.stderr ? [options.stderr] : []),
       stdin: {
@@ -111,7 +112,7 @@ describe("createFFmpegNoiseSuppressor", () => {
     ).toThrow();
   });
 
-  test("throws when ffmpeg exits non-zero, surfacing stderr context", async () => {
+  test("throws when ffmpeg exits non-zero, hiding stderr", async () => {
     const { spawn } = makeFakeSpawn({
       exitCode: 1,
       stderr: new TextEncoder().encode("arnndn: cannot open model"),
@@ -122,6 +123,50 @@ describe("createFFmpegNoiseSuppressor", () => {
         format: FORMAT,
         pcm: buildPcm(80),
       }),
-    ).rejects.toThrow(/cannot open model/);
+    ).rejects.toThrow(/FFmpeg processing failed/);
   });
 });
+
+test("timeout, abort, output overflow and close kill the worker", async () => {
+  for (const action of ["timeout", "abort", "close", "stdout", "stderr"]) {
+    let killed = 0;
+    const cancel = new AbortController();
+    const { promise, resolve } = Promise.withResolvers<number>();
+    const s = createFFmpegNoiseSuppressor({
+      timeoutMs: action === "timeout" ? 10 : 1000,
+      spawn: () => ({
+        kill() {
+          killed++;
+          resolve(9);
+        },
+        exited: promise,
+        stdin: { write: () => new Promise(() => {}), end() {} },
+        stdout: streamOf([buildPcm(action === "stdout" ? 81 : 80)]),
+        stderr: streamOf(action === "stderr" ? [new Uint8Array(65537)] : []),
+      }),
+    });
+    const result = Promise.resolve(
+      s.process({ pcm: buildPcm(80), format: FORMAT, signal: cancel.signal }),
+    );
+    if (action === "abort") cancel.abort();
+    if (action === "close") void s.close?.();
+    await expect(result).rejects.toThrow("FFmpeg processing failed");
+    expect(killed).toBe(1);
+  }
+});
+test("reject filter syntax", () => {
+  expect(() =>
+    createFFmpegNoiseSuppressor({
+      mode: { kind: "arnndn", modelPath: "/models/a,volume=1" },
+    }),
+  ).toThrow();
+});
+if (process.env.MEDIA_FFMPEG_TEST === "1")
+  test("real FFmpeg preserves PCM length", async () => {
+    const audio = buildPcm(16000);
+    const result = await createFFmpegNoiseSuppressor().process({
+      format: FORMAT,
+      pcm: audio,
+    });
+    expect(result.bytes.length).toBe(audio.length);
+  });

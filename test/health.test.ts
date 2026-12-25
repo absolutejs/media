@@ -243,7 +243,7 @@ describe("noise suppression", () => {
     expect(result.message).toContain("isn't installed");
   });
 
-  test("a program that quits early says why instead of a broken pipe", async () => {
+  test("a program that quits early does not disclose stderr", async () => {
     const directory = await mkdtemp(join(tmpdir(), "media-health-"));
     try {
       const binary = join(directory, "ffmpeg");
@@ -259,7 +259,7 @@ describe("noise suppression", () => {
         Promise.resolve(
           suppressor.process({ format, pcm: new Uint8Array(4_000_000) }),
         ),
-      ).rejects.toThrow("exit 3): no such filter");
+      ).rejects.toThrow("FFmpeg processing failed");
       expect((await run("media_noise_suppression")).status).toBe("warn");
     } finally {
       await rm(directory, { force: true, recursive: true });

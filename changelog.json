@@ -5,6 +5,28 @@
 		{
 			"changes": [
 				{
+					"kind": "breaking",
+					"summary": "Reject invalid PCM and redaction intervals, cover all intersecting frames and bound FFmpeg processing.",
+					"symbols": [
+						"applyAudioRedaction",
+						"mergeAudioRedactionRanges",
+						"createFFmpegNoiseSuppressor",
+						"FFmpegProcessHandle",
+						"CreateFFmpegNoiseSuppressorOptions",
+						"NoiseSuppressorInput"
+					],
+					"migration": {
+						"instruction": "Validate complete frames and in-bounds intervals. Supply a killable FFmpeg process and handle sanitized failures. See README.",
+						"manual": true
+					}
+				}
+			],
+			"date": "2026-12-25",
+			"version": "0.0.1-beta.30"
+		},
+		{
+			"changes": [
+				{
 					"detail": "The optional `@absolutejs/health` peer now accepts 0.7 (`>=0.6.0 <0.8.0`), so apps on the current health release no longer get a peer warning. The health checks are tested against 0.7.0.",
 					"kind": "changed",
 					"summary": "Works with @absolutejs/health 0.7"
