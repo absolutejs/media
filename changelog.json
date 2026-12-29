@@ -5,6 +5,19 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Review media processing, redaction, telephony, noise suppression and transport wiring with Doctor.",
+					"symbols": [
+						"createMediaProcessorGraph"
+					]
+				}
+			],
+			"date": "2026-12-29",
+			"version": "0.0.1-beta.33"
+		},
+		{
+			"changes": [
+				{
 					"kind": "fixed",
 					"summary": "Keep repeated metadata and cyclic arrays inside the redacted report copy. Apply deny rules inside allowed containers.",
 					"symbols": [
