@@ -158,3 +158,24 @@ describe("createKrispNoiseSuppressor", () => {
     expect(seen).toEqual([160]);
   });
 });
+test("Krisp retains the SDK receiver for processing and close", async () => {
+  class Processor {
+    #closed = false;
+    frameSize = 1;
+    processFrame(input: Int16Array) {
+      if (this.#closed) throw Error();
+      return input;
+    }
+    close() {
+      this.#closed = true;
+    }
+    get closed() {
+      return this.#closed;
+    }
+  }
+  const processor = new Processor();
+  const adapter = createKrispNoiseSuppressor({ processor });
+  await adapter.process({ pcm: int16Bytes([1]), format: FORMAT });
+  await adapter.close?.();
+  expect(processor.closed).toBe(true);
+});

@@ -107,7 +107,8 @@ export const createEnergyGateNoiseSuppressor = (
         if (aboveThreshold) {
           openFramesRemaining = holdFrames;
         }
-        const targetGain = openFramesRemaining > 0 ? 1 : floorRatio;
+        const targetGain =
+          aboveThreshold || openFramesRemaining > 0 ? 1 : floorRatio;
         const stepCount = Math.max(1, endSample - startSample);
         for (let index = startSample; index < endSample; index += 1) {
           const localStep = (targetGain - gain) / attackFrames;

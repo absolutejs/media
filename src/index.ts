@@ -3489,74 +3489,45 @@ export const renderMediaProcessorGraphMarkdown = (
   return `${lines.join("\n")}\n`;
 };
 
-const truncateArrays = (
-  value: unknown,
-  limit: number,
-  seen: WeakSet<object>,
-): unknown => {
-  if (Array.isArray(value)) {
-    const head = value
-      .slice(0, limit)
-      .map((entry) => truncateArrays(entry, limit, seen));
-    if (value.length > limit) {
-      return [...head, { truncated: value.length - limit }];
-    }
-    return head;
-  }
-  if (value && typeof value === "object") {
-    if (seen.has(value as object)) return value;
-    seen.add(value as object);
-    const next: Record<string, unknown> = {};
-    for (const [key, entry] of Object.entries(value)) {
-      next[key] = truncateArrays(entry, limit, seen);
-    }
-    return next;
-  }
-  return value;
-};
-
-const applyRedaction = (
-  value: unknown,
-  options: MediaArtifactRedactionOptions,
-  seen: WeakSet<object>,
-): unknown => {
-  const mode = options.mode ?? "omit";
-  const maskValue = options.maskValue ?? "[redacted]";
-  const allow = new Set(options.metadataAllow ?? []);
-  const deny = new Set(options.metadataDeny ?? DEFAULT_METADATA_DENY);
-  const walk = (input: unknown): unknown => {
-    if (Array.isArray(input)) {
-      return input.map((entry) => walk(entry));
-    }
-    if (input && typeof input === "object") {
-      if (seen.has(input as object)) return input;
-      seen.add(input as object);
-      const next: Record<string, unknown> = {};
-      for (const [key, entry] of Object.entries(input)) {
-        if (allow.has(key)) {
-          next[key] = entry;
-          continue;
-        }
-        if (deny.has(key)) {
-          if (mode === "mask") next[key] = maskValue;
-          continue;
-        }
-        next[key] = walk(entry);
-      }
-      return next;
-    }
-    return input;
-  };
-  return walk(value);
-};
-
 export const redactMediaReport = <T>(
   report: T,
   options: MediaArtifactRedactionOptions = {},
 ): T => {
   const limit = options.truncateArraysAt ?? DEFAULT_TRUNCATE;
-  const truncated = truncateArrays(report, limit, new WeakSet());
-  return applyRedaction(truncated, options, new WeakSet()) as T;
+  const mode = options.mode ?? "omit";
+  const maskValue = options.maskValue ?? "[redacted]";
+  const allow = new Set(options.metadataAllow ?? []);
+  const deny = new Set(options.metadataDeny ?? DEFAULT_METADATA_DENY);
+  // Cache the sanitized copy before descending, including for arrays.
+  const copies = new WeakMap<object, object>();
+  const walk = (input: unknown): unknown => {
+    if (!input || typeof input !== "object") return input;
+    const existing = copies.get(input);
+    if (existing) return existing;
+    if (Array.isArray(input)) {
+      const head: unknown[] = input.slice(0, limit);
+      copies.set(input, head);
+      head.forEach((entry, i) => {
+        head[i] = walk(entry);
+      });
+      if (input.length > limit) head.push({ truncated: input.length - limit });
+      return head;
+    }
+    const next: Record<string, unknown> = {};
+    copies.set(input, next);
+    for (const [key, entry] of Object.entries(input)) {
+      const denied = deny.has(key) && !allow.has(key);
+      if (denied && mode !== "mask") continue;
+      Object.defineProperty(next, key, {
+        value: denied ? maskValue : walk(entry),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
+    }
+    return next;
+  };
+  return walk(report) as T;
 };
 
 const buildArtifactPair = <TReport, TSummary>(

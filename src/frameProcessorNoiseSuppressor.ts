@@ -149,7 +149,9 @@ export const createKrispNoiseSuppressor = (
     kind: "krisp",
     processor: {
       frameSize: options.frameSize ?? options.processor.frameSize ?? 480,
-      processFrame: options.processor.processFrame,
-      ...(options.processor.close ? { close: options.processor.close } : {}),
+      processFrame: options.processor.processFrame.bind(options.processor),
+      ...(options.processor.close
+        ? { close: options.processor.close.bind(options.processor) }
+        : {}),
     },
   });

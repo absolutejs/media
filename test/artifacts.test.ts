@@ -314,3 +314,34 @@ describe("media artifact redaction and writer", () => {
     }
   });
 });
+
+test("redaction handles repeated objects and truncates each shared list", () => {
+  const data = { phone: "fixture", events: [1, 2, 3, 4] };
+  const report = { a: data, b: data, c: data };
+  for (const mode of ["omit", "mask"] as const) {
+    const result = redactMediaReport(report, { mode, truncateArraysAt: 2 });
+    for (const item of Object.values(result)) {
+      expect(item.phone).toBe(mode === "mask" ? "[redacted]" : undefined);
+      expect(item.events).toEqual([1, 2, { truncated: 2 }]);
+    }
+  }
+  expect(data.phone).toBe("fixture");
+  expect(data.events).toHaveLength(4);
+});
+test("redaction handles cyclic objects and arrays without returning raw input", () => {
+  const list: unknown[] = [];
+  const report = { phone: "fixture", list };
+  list.push(report, list);
+  const result = redactMediaReport(report);
+  expect(result.list[0]).toBe(result);
+  expect(result.list[1]).toBe(result.list);
+  expect(result).not.toBe(report);
+  expect(result.phone).toBeUndefined();
+});
+test("allowing a container does not expose denied descendants", () => {
+  const result = redactMediaReport(
+    { detail: { phone: "fixture", count: 1 } },
+    { metadataAllow: ["detail"] },
+  );
+  expect(result.detail).toEqual({ count: 1 });
+});

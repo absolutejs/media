@@ -97,3 +97,17 @@ describe("composeNoiseSuppressors", () => {
     expect(out.bytes.byteLength).toBe(input.byteLength);
   });
 });
+test("zero hold still opens the gate for active windows", async () => {
+  const gate = createEnergyGateNoiseSuppressor({
+    attackMs: 0,
+    holdMs: 0,
+    floorAmplitudeRatio: 0,
+  });
+  const pcm = new Int16Array(640);
+  pcm.fill(10000, 0, 320);
+  pcm.fill(1, 320);
+  const out = await gate.process({ format: FORMAT, pcm });
+  const samples = new Int16Array(out.bytes.buffer);
+  expect(samples[0]).toBe(10000);
+  expect(samples[320]).toBe(0);
+});
