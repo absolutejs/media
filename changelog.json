@@ -5,7 +5,21 @@
 		{
 			"changes": [
 				{
+					"kind": "added",
+					"summary": "Ship offline media diagnostics through the ./diagnostics export for Doctor 0.147.0 and later."
+				}
+			],
+			"date": "2026-12-29",
+			"version": "0.0.1-beta.31"
+		},
+		{
+			"changes": [
+				{
 					"kind": "breaking",
+					"migration": {
+						"instruction": "Validate complete frames and in-bounds intervals. Supply a killable FFmpeg process and handle sanitized failures. See README.",
+						"manual": true
+					},
 					"summary": "Reject invalid PCM and redaction intervals, cover all intersecting frames and bound FFmpeg processing.",
 					"symbols": [
 						"applyAudioRedaction",
@@ -14,11 +28,7 @@
 						"FFmpegProcessHandle",
 						"CreateFFmpegNoiseSuppressorOptions",
 						"NoiseSuppressorInput"
-					],
-					"migration": {
-						"instruction": "Validate complete frames and in-bounds intervals. Supply a killable FFmpeg process and handle sanitized failures. See README.",
-						"manual": true
-					}
+					]
 				}
 			],
 			"date": "2026-12-25",

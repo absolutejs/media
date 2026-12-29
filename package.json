@@ -1,6 +1,6 @@
 {
   "name": "@absolutejs/media",
-  "version": "0.0.1-beta.30",
+  "version": "0.0.1-beta.31",
   "description": "Realtime media primitives for AbsoluteJS",
   "repository": {
     "type": "git",
@@ -14,7 +14,8 @@
     "CHANGELOG.md",
     "README.md",
     "changelog.json",
-    "dist"
+    "dist",
+    "diagnostics.mjs"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -46,7 +47,8 @@
       "import": "./dist/manifest.js",
       "default": "./dist/manifest.js"
     },
-    "./manifest.json": "./dist/manifest.json"
+    "./manifest.json": "./dist/manifest.json",
+    "./diagnostics": "./diagnostics.mjs"
   },
   "devDependencies": {
     "@absolutejs/absolute": "0.20.0-beta.492",
@@ -72,6 +74,8 @@
     "access": "public"
   },
   "absolutejs": {
-    "manifestContract": 2
+    "manifestContract": 2,
+    "doctorContract": 1,
+    "doctorHostChecks": true
   }
 }
