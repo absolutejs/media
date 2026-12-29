@@ -5,6 +5,27 @@
 		{
 			"changes": [
 				{
+					"kind": "fixed",
+					"summary": "Keep repeated metadata and cyclic arrays inside the redacted report copy. Apply deny rules inside allowed containers.",
+					"symbols": [
+						"redactMediaReport"
+					]
+				},
+				{
+					"kind": "fixed",
+					"summary": "Keep the processor receiver for Krisp methods and open the energy gate during speech even with zero hold.",
+					"symbols": [
+						"createKrispNoiseSuppressor",
+						"createEnergyGateNoiseSuppressor"
+					]
+				}
+			],
+			"date": "2026-12-29",
+			"version": "0.0.1-beta.32"
+		},
+		{
+			"changes": [
+				{
 					"kind": "added",
 					"summary": "Ship offline media diagnostics through the ./diagnostics export for Doctor 0.147.0 and later."
 				}
