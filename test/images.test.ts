@@ -4,6 +4,7 @@ import {
   createCutOut,
   createUpscaler,
   imageColors,
+  isFlatArt,
   isSeeThrough,
   removeBackground,
   replaceColor,
@@ -163,6 +164,13 @@ describe("upscaleImage", () => {
     for (let index = 0; index < large.data.length; index += 4)
       if ((large.data[index + 3] ?? 0) > 20)
         expect(large.data[index + 1] ?? 0).toBeLessThan(70);
+  });
+
+  test("tells a logo from a photo", () => {
+    expect(isFlatArt(logo())).toBe(true);
+    expect(
+      isFlatArt(draw(80, 80, (x, y) => [x * 3, y * 3, (x * y) % 255])),
+    ).toBe(false);
   });
 
   test("refuses to shrink", () => {

@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "isFlatArt tells a logo from a photo, and createUpscaler lets the page draw between tiles."
+				}
+			],
+			"date": "2027-01-02",
+			"version": "0.0.1-beta.35"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "@absolutejs/media/images: remove a plain background, trim, list and change colors, and enlarge pictures without AI; cut out photos and redraw small ones with models that run on the device."
 				}
 			],
