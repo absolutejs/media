@@ -87,3 +87,45 @@ Consumed by `@absolutejs/voice@0.0.22-beta.464+` to shrink the voice proof-pack 
 Use complete little-endian signed 16-bit PCM frames with one or two channels. Supply finite positive-width intervals inside the recording. The end is exclusive and rounds up to cover partial frames. Validate transcript completeness independently before exporting audio.
 
 Each FFmpeg suppressor runs one job at a time. Use trusted binaries and model paths. Inputs are capped at 16 MiB, output must match the input length, and diagnostics are limited to 64 KiB and withheld from errors. Set maxBytes to lower the limit and timeoutMs to change the 15 second deadline up to 60 seconds. Pass signal to process for cancellation or close the instance to stop it permanently. A custom spawn must return a kill method and confirm exit through exited. Supervise the host process and enforce OS resource limits separately.
+
+## Edit pictures
+
+`@absolutejs/media/images` removes backgrounds, trims, recolors and enlarges pictures. It works on plain pixels, so it runs in a browser, a worker or on a server, and sends nothing anywhere.
+
+```ts
+import {
+  loadPixels,
+  pngOfPixels,
+  removeBackground,
+  replaceColor,
+  trimImage,
+  upscaleImage,
+} from "@absolutejs/media/images";
+
+const picture = await loadPixels(url);
+const { pixels, result } = removeBackground(picture);
+const logo = trimImage(pixels, { padding: 8 });
+const red = replaceColor(logo, "#1d4ed8", "#c8102e");
+const large = upscaleImage(red, 4);
+const png = await pngOfPixels(large);
+```
+
+`removeBackground` handles a logo or art on one plain color, without AI. Its `result` is `busy` when there is no plain background, as in a photo. For photos, two small models run on the same device through [ONNX Runtime](https://onnxruntime.ai):
+
+```ts
+import { createCutOut, createUpscaler } from "@absolutejs/media/images";
+import * as ort from "onnxruntime-web/wasm";
+
+const cutOut = createCutOut({ model: "/models/u2netp.onnx", ort });
+const upscale = createUpscaler({
+  model: "/models/realesr-general-x4v3.onnx",
+  ort,
+});
+```
+
+Host the model files yourself. These have been tried:
+
+| Model                                                          | Use              | Size   | License      |
+| -------------------------------------------------------------- | ---------------- | ------ | ------------ |
+| [U²-Net small](https://github.com/xuebinqin/U-2-Net)           | `createCutOut`   | 4.6 MB | Apache 2.0   |
+| [realesr-general-x4v3](https://github.com/xinntao/Real-ESRGAN) | `createUpscaler` | 4.9 MB | BSD 3-Clause |

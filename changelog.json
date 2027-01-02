@@ -6,6 +6,16 @@
 			"changes": [
 				{
 					"kind": "added",
+					"summary": "@absolutejs/media/images: remove a plain background, trim, list and change colors, and enlarge pictures without AI; cut out photos and redraw small ones with models that run on the device."
+				}
+			],
+			"date": "2027-01-02",
+			"version": "0.0.1-beta.34"
+		},
+		{
+			"changes": [
+				{
+					"kind": "added",
 					"summary": "Review media processing, redaction, telephony, noise suppression and transport wiring with Doctor.",
 					"symbols": [
 						"createMediaProcessorGraph"
