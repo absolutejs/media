@@ -273,6 +273,9 @@ const ENLARGED = 4;
 
 type Progress = (done: number, total: number) => void;
 
+/** Lets a browser draw and answer clicks between tiles. */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve));
+
 /**
  * Enlarges a photo four times with a Real-ESRGAN model, which redraws the
  * detail a small photo lost. It works in tiles and reports how far it is.
@@ -331,6 +334,7 @@ export const createUpscaler = (options: ImageModelOptions) => {
     for (const [index, tile] of tiles.entries()) {
       await enlargeTile(picture, enlarged, tile);
       onProgress?.(index + 1, tiles.length);
+      await breathe();
     }
     // The model knows nothing of see-through pixels: those are enlarged apart.
     const { data } = upscaleImage(picture, ENLARGED, { kind: "photo" });

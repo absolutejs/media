@@ -93,6 +93,14 @@ const flatColors = (picture: Pixels): Rgb[] | null => {
     : null;
 };
 
+/** Whether a picture is a logo or lettering in a few solid colors, which
+ *  `upscaleImage` keeps crisp. Photos look better through `createUpscaler`. */
+export const isFlatArt = (picture: Pixels) => {
+  assertPixels(picture);
+
+  return flatColors(picture) !== null;
+};
+
 const steeper = (share: number, factor: number) =>
   Math.min(1, Math.max(0, (share - 0.5) * factor + 0.5));
 

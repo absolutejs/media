@@ -18,4 +18,4 @@ export {
   type OnnxTensor,
 } from "./models";
 export { hexOfRgb, rgbOfHex, type Pixels, type Rgb } from "./pixels";
-export { upscaleImage, type UpscaleOptions } from "./upscale";
+export { isFlatArt, upscaleImage, type UpscaleOptions } from "./upscale";
